@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OO중학교 역사앨범 만들기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Cinzel:wght@700&display=swap" rel="stylesheet">
+    <style>
+        /* 폰트 및 기본 설정 */
+        body {
+            font-family: 'Gowun Batang', serif;
+            background-color: #1a1a1a;
+            background-image: url("https://www.transparenttextures.com/patterns/wood-pattern.png");
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        /* 책 전체 컨테이너 (3D 효과) */
+        .book-container {
+            position: relative;
+            width: 90vw;
+            max-width: 1200px;
+            height: 85vh;
+            perspective: 1500px;
+            transition: transform 0.5s;
+        }
+
+        /* 공통 종이 질감 스타일 */
+        .paper {
+            background-color: #f4e4bc;
+            background-image: url("https://www.transparenttextures.com/patterns/aged-paper.png");
+            box-shadow: inset 0 0 30px rgba(139, 69, 19, 0.2), 5px 5px 15px rgba(0,0,0,0.3);
+            border-radius: 5px;
+            position: relative;
+        }
+
+        /* 표지 스타일 */
+        .cover {
+            width: 50%;
+            height: 100%;
+            margin: 0 auto;
+            background: #3e2723; /* 가죽 갈색 */
+            background-image: url("https://www.transparenttextures.com/patterns/black-scales.png");
+            border: 2px solid #5d4037;
+            border-radius: 10px 15px 15px 10px;
+            box-shadow: 10px 10px 30px rgba(0,0,0,0.5), inset 2px 2px 5px rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #ffecb3;
+            text-align: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        .cover-border {
+            border: 4px double #ffb300;
+            width: 90%;
+            height: 90%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* 펼침면 (Spreads) 스타일 */
+        .spread {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.95);
+        }
+
+        .spread.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: scale(1);
+            z-index: 5;
+        }
+
+        .page {
+            flex: 1;
+            height: 100%;
+            padding: 30px;
+            overflow-y: auto;
+            border-right: 1px solid rgba(139, 69, 19, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page-left {
+            border-radius: 5px 0 0 5px;
+            box-shadow: inset 10px 0 20px rgba(0,0,0,0.1);
+        }
+
+        .page-right {
+            border-radius: 0 5px 5px 0;
+            box-shadow: inset -10px 0 20px rgba(0,0,0,0.1);
+        }
+
+        /* 책 가운데 접히는 부분 효과 */
+        .spine-center {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 40px;
+            transform: translateX(-50%);
+            background: linear-gradient(90deg, 
+                rgba(0,0,0,0.05) 0%, 
+                rgba(0,0,0,0.2) 40%, 
+                rgba(0,0,0,0.2) 60%, 
+                rgba(0,0,0,0.05) 100%);
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        /* 학생 카드 그리드 */
+        .student-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); /* 2열 */
+            grid-template-rows: repeat(2, 1fr);    /* 2행 */
+            gap: 20px;
+            flex-grow: 1; /* 남은 공간 채우기 */
+            align-content: center; /* 수직 중앙 정렬 */
+            padding: 20px 0;
+        }
+
+        /* 학생 카드 스타일 */
+        .student-card {
+            border: 1px solid #8d6e63;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .photo-area {
+            width: 100%;
+            aspect-ratio: 3/4;
+            background-color: #d7ccc8;
+            border: 1px dashed #8d6e63;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .photo-area:hover {
+            background-color: #eefebe;
+        }
+
+        .photo-area img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+
+        .add-btn {
+            font-size: 2rem;
+            color: #5d4037;
+            opacity: 0.5;
+            transition: opacity 0.2s;
+        }
+
+        .photo-area:hover .add-btn {
+            opacity: 1;
+        }
+
+        .student-info {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .student-num {
+            font-family: 'Cinzel', serif;
+            font-weight: bold;
+            color: #3e2723;
+            font-size: 1.2rem;
+            min-width: 30px;
+        }
+
+        .name-input {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid #8d6e63;
+            width: 100%;
+            font-family: 'Gowun Batang', serif;
+            font-size: 1.1rem;
+            color: #3e2723;
+            outline: none;
+            text-align: center;
+        }
+
+        .name-input:focus {
+            border-bottom: 2px solid #3e2723;
+        }
+
+        /* 네비게이션 버튼 */
+        .nav-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #3e2723;
+            color: #ffecb3;
+            border: 2px solid #ffb300;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-family: 'Gowun Batang', serif;
+            font-size: 1.2rem;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            transition: all 0.3s;
+            z-index: 100;
+        }
+
+        .nav-btn:hover {
+            background: #5d4037;
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .prev-btn { left: -40px; }
+        .next-btn { right: -40px; }
+
+        /* 표지 입력 폼 커스텀 */
+        .fixed-text {
+            color: #ffecb3;
+            font-size: 2rem;
+            font-family: 'Gowun Batang', serif;
+            border-bottom: 2px solid #ffb300;
+            padding: 0 10px;
+            display: inline-block;
+        }
+
+        .class-select {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid #ffb300;
+            color: #ffecb3;
+            font-size: 2rem;
+            text-align: center;
+            width: 100px;
+            font-family: 'Gowun Batang', serif;
+            appearance: none; /* 기본 화살표 제거 */
+            cursor: pointer;
+            text-align-last: center;
+        }
+        
+        .class-select option {
+            background-color: #3e2723;
+            color: #ffecb3;
+        }
+
+        .class-select:focus { outline: none; border-bottom: 2px solid #fff; }
+
+        /* 숨겨진 파일 인풋 */
+        input[type="file"] { display: none; }
+
+        /* 장식 요소 */
+        .decoration {
+            font-family: 'Cinzel', serif;
+            color: #5d4037;
+            text-align: center;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #5d4037;
+            padding-bottom: 10px;
+        }
+        
+        .page-number {
+            position: absolute; 
+            bottom: 15px; 
+            left: 50%; 
+            transform: translateX(-50%); 
+            color: #8d6e63;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="book-container" id="book">
+        
+        <!-- 네비게이션 버튼 -->
+        <button class="nav-btn prev-btn" onclick="prevPage()">◀</button>
+        <button class="nav-btn next-btn" onclick="nextPage()">▶</button>
+
+        <!-- Scene 0: 표지 (Cover) -->
+        <div id="scene-0" class="spread active" style="justify-content: center;">
+            <div class="cover">
+                <div class="cover-border">
+                    <h1 style="font-size: 3.5rem; margin-bottom: 10px; font-family: 'Cinzel', serif;">History Album</h1>
+                    <h2 style="font-size: 1.5rem; margin-bottom: 40px;">역 사 앨 범</h2>
+                    
+                    <div style="font-size: 5rem; margin: 20px;">🕰️</div>
+
+                    <div>
+                        <!-- 학교 고정 -->
+                        <span class="fixed-text">OO</span>
+                        <span style="font-size: 2rem;">중학교</span>
+                    </div>
+                    <div style="margin-top: 20px;">
+                        <!-- 학년 고정 -->
+                        <span class="fixed-text" style="width: 50px; text-align: center;">3</span>
+                        <span style="font-size: 1.5rem;">학년</span>
+                        
+                        <!-- 반 선택 (1~10반) -->
+                        <select id="classSelect" class="class-select" onchange="handleClassChange()">
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8">8</option>
+                            <option value="9">9</option>
+                            <option value="10">10</option>
+                        </select>
+                        <span style="font-size: 1.5rem;">반</span>
+                    </div>
+
+                    <p style="margin-top: 50px; opacity: 0.7;">과거의 역사를 기록하다</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scene 1: 1~8번 학생 -->
+        <div id="scene-1" class="spread">
+            <div class="paper page page-left">
+                <h2 class="decoration">Student No. 1 - 4</h2>
+                <div class="student-grid" id="grid-left-1"></div>
+                <div class="page-number">- 2 -</div>
+            </div>
+            <div class="spine-center"></div>
+            <div class="paper page page-right">
+                <h2 class="decoration">Student No. 5 - 8</h2>
+                <div class="student-grid" id="grid-right-1"></div>
+                <div class="page-number">- 3 -</div>
+            </div>
+        </div>
+
+        <!-- Scene 2: 9~16번 학생 -->
+        <div id="scene-2" class="spread">
+            <div class="paper page page-left">
+                <h2 class="decoration">Student No. 9 - 12</h2>
+                <div class="student-grid" id="grid-left-2"></div>
+                <div class="page-number">-  4 -</div>
+            </div>
+            <div class="spine-center"></div>
+            <div class="paper page page-right">
+                <h2 class="decoration">Student No. 13 - 16</h2>
+                <div class="student-grid" id="grid-right-2"></div>
+                <div class="page-number">- 5 -</div>
+            </div>
+        </div>
+
+        <!-- Scene 3: 17~24번 학생 -->
+        <div id="scene-3" class="spread">
+            <div class="paper page page-left">
+                <h2 class="decoration">Student No. 17 - 20</h2>
+                <div class="student-grid" id="grid-left-3"></div>
+                <div class="page-number">- 6 -</div>
+            </div>
+            <div class="spine-center"></div>
+            <div class="paper page page-right">
+                <h2 class="decoration">Student No. 21 - 24</h2>
+                <div class="student-grid" id="grid-right-3"></div>
+                <div class="page-number">- 7 -</div>
+            </div>
+        </div>
+
+        <!-- Scene 4: 25~32번 학생 -->
+        <div id="scene-4" class="spread">
+            <div class="paper page page-left">
+                <h2 class="decoration">Student No. 25 - 28</h2>
+                <div class="student-grid" id="grid-left-4"></div>
+                <div class="page-number">- 8 -</div>
+            </div>
+            <div class="spine-center"></div>
+            <div class="paper page page-right">
+                <h2 class="decoration">Student No. 29 - 32</h2>
+                <div class="student-grid" id="grid-right-4"></div>
+                <div class="page-number">- 9 -</div>
+            </div>
+        </div>
+
+         <!-- Scene 5: 뒷표지 -->
+         <div id="scene-5" class="spread">
+            <div class="paper page page-left" style="background-image: url('https://www.transparenttextures.com/patterns/lined-paper.png');">
+                <h2 class="decoration" style="border:none;">Memories & Signatures</h2>
+                <div style="height: 80%; display: flex; justify-content: center; align-items: center; color: #000000; opacity: 0.5;">
+                    <p>올바른 딥페이크 활용의 예를 확인해보셨나요?</p>
+                </div>
+                <div class="page-number">- 10 -</div>
+            </div>
+            <div class="spine-center"></div>
+            <div class="paper page page-right" style="display: flex; justify-content: center; align-items: center;">
+                <div style="text-align: center; color: #5d4037;">
+                    <h2 style="font-family: 'Cinzel'; font-size: 2rem;">The End</h2>
+                    <div style="font-size: 4rem; margin-top: 20px;">✨</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 전역 상태
+        let currentScene = 0; 
+        const totalScenes = 6;
+
+        // 초기화 및 데이터 로드
+        window.onload = function() {
+            // 학생 카드 렌더링
+            renderStudents(1, 4, 'grid-left-1');
+            renderStudents(5, 8, 'grid-right-1');
+            renderStudents(9, 12, 'grid-left-2');
+            renderStudents(13, 16, 'grid-right-2');
+            renderStudents(17, 20, 'grid-left-3');
+            renderStudents(21, 24, 'grid-right-3');
+            renderStudents(25, 28, 'grid-left-4');
+            renderStudents(29, 32, 'grid-right-4');
+
+            // 1. 마지막으로 선택했던 반 정보를 로드
+            loadLastSelectedClass();
+            
+            // 2. 해당 반의 데이터를 로드
+            loadStudentData();
+
+            updateButtons();
+        };
+
+        // 데이터 저장/로드 키 접두어
+        const KEY_PREFIX = "OO_HistoryAlbum_";
+
+        // 마지막 선택한 반 로드 및 설정
+        function loadLastSelectedClass() {
+            const savedClass = localStorage.getItem(KEY_PREFIX + "lastSelectedClass");
+            if (savedClass) {
+                document.getElementById('classSelect').value = savedClass;
+            } else {
+                // 기본값
+                document.getElementById('classSelect').value = "1";
+            }
+        }
+
+        // 반 변경 시 핸들러
+        function handleClassChange() {
+            const currentClass = document.getElementById('classSelect').value;
+            // 반 선택 정보 저장
+            localStorage.setItem(KEY_PREFIX + "lastSelectedClass", currentClass);
+            
+            // 데이터 다시 로드 (화면 갱신)
+            loadStudentData();
+        }
+
+        // 현재 선택된 반의 학생 데이터 로드
+        function loadStudentData() {
+            const currentClass = document.getElementById('classSelect').value;
+            
+            for (let i = 1; i <= 32; i++) {
+                // 키 생성: 예) OO_HistoryAlbum_class_1_name_5
+                const nameKey = `${KEY_PREFIX}class_${currentClass}_name_${i}`;
+                const imgKey = `${KEY_PREFIX}class_${currentClass}_img_${i}`;
+
+                // 이름 복구
+                const savedName = localStorage.getItem(nameKey);
+                const nameInput = document.getElementById(`name-${i}`);
+                if (nameInput) {
+                    nameInput.value = savedName || ""; // 데이터 없으면 빈칸
+                }
+
+                // 사진 복구
+                const savedImg = localStorage.getItem(imgKey);
+                const imgElement = document.getElementById(`img-${i}`);
+                const btnElement = document.getElementById(`btn-${i}`);
+                
+                if (imgElement && btnElement) {
+                    if (savedImg) {
+                        imgElement.src = savedImg;
+                        imgElement.style.display = 'block';
+                        btnElement.style.display = 'none';
+                    } else {
+                        // 데이터 없으면 초기화
+                        imgElement.src = "";
+                        imgElement.style.display = 'none';
+                        btnElement.style.display = 'block';
+                    }
+                }
+            }
+        }
+
+        // 이름 저장 (반 정보 포함)
+        function saveName(id) {
+            const currentClass = document.getElementById('classSelect').value;
+            const val = document.getElementById(`name-${id}`).value;
+            const key = `${KEY_PREFIX}class_${currentClass}_name_${id}`;
+            localStorage.setItem(key, val);
+        }
+
+        // 학생 카드 생성 함수
+        function renderStudents(startNum, endNum, containerId) {
+            const container = document.getElementById(containerId);
+            let html = '';
+
+            for (let i = startNum; i <= endNum; i++) {
+                html += `
+                    <div class="student-card">
+                        <input type="file" id="file-${i}" accept="image/*" onchange="previewImage(event, ${i})">
+                        <div class="photo-area" onclick="triggerUpload(${i})">
+                            <span class="add-btn" id="btn-${i}">+</span>
+                            <img id="img-${i}" src="" alt="Student Photo">
+                        </div>
+                        <div class="student-info">
+                            <span class="student-num">${i}.</span>
+                            <input type="text" id="name-${i}" class="name-input" placeholder="이름 입력" oninput="saveName(${i})">
+                        </div>
+                    </div>
+                `;
+            }
+            container.innerHTML = html;
+        }
+
+        function triggerUpload(id) {
+            document.getElementById(`file-${id}`).click();
+        }
+
+        // 이미지 처리 (압축 후 저장 + 반 정보 포함)
+        function previewImage(event, id) {
+            const file = event.target.files[0];
+            const currentClass = document.getElementById('classSelect').value;
+
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    // 이미지 객체 생성
+                    const tempImg = new Image();
+                    tempImg.src = e.target.result;
+                    tempImg.onload = function() {
+                        // 캔버스를 이용해 이미지 리사이징 (용량 줄이기)
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        
+                        // 최대 너비 설정 (예: 300px)
+                        const MAX_WIDTH = 300;
+                        const scaleSize = MAX_WIDTH / tempImg.width;
+                        canvas.width = MAX_WIDTH;
+                        canvas.height = tempImg.height * scaleSize;
+
+                        ctx.drawImage(tempImg, 0, 0, canvas.width, canvas.height);
+
+                        // 압축된 데이터 URL 얻기
+                        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.7);
+
+                        // 화면에 표시
+                        const imgElement = document.getElementById(`img-${id}`);
+                        const btnElement = document.getElementById(`btn-${id}`);
+                        imgElement.src = compressedDataUrl;
+                        imgElement.style.display = 'block';
+                        btnElement.style.display = 'none';
+
+                        // 로컬 스토리지에 저장 (용량 초과 예외 처리)
+                        try {
+                            const key = `${KEY_PREFIX}class_${currentClass}_img_${id}`;
+                            localStorage.setItem(key, compressedDataUrl);
+                        } catch (err) {
+                            alert("저장 공간이 부족하여 사진을 저장할 수 없습니다.");
+                        }
+                    }
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // 페이지 이동 로직
+        function updateButtons() {
+            const prevBtn = document.querySelector('.prev-btn');
+            const nextBtn = document.querySelector('.next-btn');
+            
+            prevBtn.style.visibility = currentScene === 0 ? 'hidden' : 'visible';
+            nextBtn.style.visibility = currentScene === totalScenes - 1 ? 'hidden' : 'visible';
+        }
+
+        function showScene(index) {
+            for (let i = 0; i < totalScenes; i++) {
+                const scene = document.getElementById(`scene-${i}`);
+                if (scene) scene.classList.remove('active');
+            }
+            const current = document.getElementById(`scene-${index}`);
+            if (current) current.classList.add('active');
+            updateButtons();
+        }
+
+        function nextPage() {
+            if (currentScene < totalScenes - 1) {
+                currentScene++;
+                showScene(currentScene);
+            }
+        }
+
+        function prevPage() {
+            if (currentScene > 0) {
+                currentScene--;
+                showScene(currentScene);
+            }
+        }
+    </script>
+</body>
+</html>
